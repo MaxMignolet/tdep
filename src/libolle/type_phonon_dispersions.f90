@@ -1011,6 +1011,7 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
     real(r8), dimension(3, 3) :: kappa_th ! thermal conductivity for test/comparison
     real(r8), dimension(3, 3) :: torque ! PAM torque
     integer :: u ! output unit
+    integer :: ii, jj ! debug
 
     ! Some initial things
     init: block
@@ -1064,8 +1065,7 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
             call dr%aq(i)%return_generalized_group_velocity(uc,fc,qp%ap(i),vel,mem)
             call dr%aq(i)%return_generalized_angmom(uc,qp%ap(i),angmom)
 
-            ! WRITE(85,*) "i, qpoint: ", i, qp%ap(i)%r
-            ! WRITE(85,"(1x,3(3(e14.6,1x),1x))") vel(:,4,5)
+            WRITE(85,"(3(f8.5,1x),1x,4(3(e14.6,1x),1x))") qp%ap(i)%r, vel(:,4,4), vel(:,4,6)
             ! WRITE(85,"(1x,3(3(e14.6,1x),1x))") vel(:,5,4)
 
             do s1 = 1, dr%n_mode
@@ -1116,13 +1116,16 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
                 ! lo_outer_outerproduct: d(i,j,k) = a(i) * b(j) * c(k) -> this is fine
 
                 ! Heat conductivity matrix
-                kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2 * lw_s1s2
-                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1)))
+                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2 * lw_s1s2
+                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2
+                kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1)))
 
                 ! PAM generation matrix
                 ! l_s1s2(i) * v_s2s1(j) = lo_outerproduct(vel(:,s1,s2),angmom(:,s1,s2))
                 ! since conjg(v_s1s2) = v_s2s1
-                g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2)) * lw_s1s2 ! I removed a factor 1/2 w.r.t. my notes (I suspect it to be wrong)
+                ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2)) * lw_s1s2 ! I removed a factor 1/2 w.r.t. my notes (I suspect it to be wrong)
+                ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2))
+                g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1)))
 
                 ! PAM torque matrix
                 ! torque_contrib = aimag(lo_outerproduct(vel(:,s1,s2),angmom(:,s1,s2))) * (om_s1 - om_s2)/(2*sqrt(om_s1*om_s2)) * (dndT_s1+dndT_s2)/2 * lw_s1s2
@@ -1188,6 +1191,11 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
     ! moved output from main.f90 to here
     ! that way I don't have to modify interfaces all the time
     if (mw%talk .and. verbose_ .eqv. .true.) then
+        ! Some debug first
+        do ii = 1, qp%n_full_point
+            jj = qp%ap(ii)%irreducible_index
+            WRITE(83,'(3(f8.5,1x),1x,9(e14.6,1x))') qp%ap(ii)%r, dr%iq(jj)%linewidth(:)
+        enddo
         ! Output to log
         write(*,*) 'Heat conductivity matrix: (units: W/m/K)'
         write(*, "(1x,3(3(f10.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI

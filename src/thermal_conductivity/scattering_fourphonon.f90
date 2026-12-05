@@ -1,3 +1,8 @@
+submodule(scattering) scattering_fourphonon
+
+
+contains
+
 
 subroutine compute_fourphonon_scattering(il, sr, qp, dr, uc, fcf, mcg, rng, &
                                          g0, integrationtype, smearing, mw, mem)
@@ -504,3 +509,5 @@ pure subroutine pretransform_phi4(fcf, q2, q3, q4, ptf)
     end do
     end do
 end subroutine
+
+end submodule

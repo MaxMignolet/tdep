@@ -1,3 +1,8 @@
+submodule(scattering) scattering_threephonon
+
+
+contains
+
 
 subroutine compute_threephonon_scattering(il, sr, qp, dr, uc, fct, mcg, rng, &
                                           g0, integrationtype, smearing, mw, mem)
@@ -84,7 +89,7 @@ subroutine compute_threephonon_scattering(il, sr, qp, dr, uc, fct, mcg, rng, &
         end if
 
         ! This get the ifc3 in Fourier space, but not on phonons
-        call pretransform_phi3(fct, qp%ap(q2)%r, qp%ap(q3)%r, ptf)
+        call pretransform_phi3(fct, qp%ap(q1)%r, qp%ap(q2)%r, qp%ap(q3)%r, ptf)
         do b2 = 1, dr%n_mode
             om2 = dr%aq(q2)%omega(b2)
             if (om2 .lt. lo_freqtol) cycle
@@ -272,18 +277,20 @@ end subroutine
 end subroutine
 
 !> Get the Fourier transform of the third order matrix element
-subroutine pretransform_phi3(fct, q2, q3, ptf)
+subroutine pretransform_phi3(fct, q1, q2, q3, ptf)
     !> third order forceconstant
     type(lo_forceconstant_thirdorder), intent(in) :: fct
     !> q-vectors
-    real(r8), dimension(3), intent(in) :: q2, q3
+    real(r8), dimension(3), intent(in) :: q1, q2, q3
     !> flattened, pretransformed matrix element
     complex(r8), dimension(:), intent(out) :: ptf
 
     integer :: i, j, k, l
 
     complex(r8) :: expiqr
-    real(r8), dimension(3) :: rv2, rv3
+    real(r8), dimension(3) :: lv1, lv2, lv3 ! lattive vectors
+    real(r8), dimension(3) :: rv1, rv2, rv3
+    real(r8), dimension(3) :: tau_1, tau_2, tau_3 ! intra-cell vectors
     real(r8) :: iqr
     integer :: a1, a2, a3, ia, ib, ic, t, nb
 
@@ -294,10 +301,19 @@ subroutine pretransform_phi3(fct, q2, q3, ptf)
         a2 = fct%atom(a1)%triplet(t)%i2
         a3 = fct%atom(a1)%triplet(t)%i3
 
-        rv2 = fct%atom(a1)%triplet(t)%lv2
-        rv3 = fct%atom(a1)%triplet(t)%lv3
+        lv1 = fct%atom(a1)%triplet(t)%lv1 ! normally it's zero, but it's more aesthetic to include it
+        lv2 = fct%atom(a1)%triplet(t)%lv2
+        lv3 = fct%atom(a1)%triplet(t)%lv3
 
-        iqr = dot_product(q2, rv2) + dot_product(q3, rv3)
+        rv1 = fct%atom(a1)%triplet(t)%rv1 !  = tau_1
+        rv2 = fct%atom(a1)%triplet(t)%rv2 ! = tau_2 - tau_1
+        rv3 = fct%atom(a1)%triplet(t)%rv3 ! = tau_3 - tau_1
+        tau_1 = rv1
+        tau_2 = rv2 + rv1
+        tau_3 = rv3 + rv1
+
+        ! iqr = dot_product(q2, lv2) + dot_product(q3, lv3) ! Ziman convention
+        iqr = dot_product(q1, tau_2) + dot_product(q2, lv2 + tau_2) + dot_product(q3, lv3 + tau_3) ! Wallace convention
         iqr = -iqr*lo_twopi
         expiqr = cmplx(cos(iqr), sin(iqr), r8)
         do i = 1, 3
@@ -446,3 +462,5 @@ subroutine triplet_is_irreducible(qp, uc, q1, q2, q3, isred, red_triplet, mw, me
     call mem%deallocate(newqp, persistent=.false., scalable=.false., file=__FILE__, line=__LINE__)
     call mem%deallocate(newqp_sort, persistent=.false., scalable=.false., file=__FILE__, line=__LINE__)
 end subroutine
+
+end submodule

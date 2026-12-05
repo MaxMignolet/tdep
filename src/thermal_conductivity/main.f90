@@ -145,6 +145,13 @@ initharmonic: block
     if (mw%talk) write (*, *) '... generating harmonic properties on the q-point mesh'
     call dr%generate(qp, fc, uc, mw=mw, mem=mem, verbosity=opts%verbosity)
 
+    ! some debug stuff
+    do i = 1, qp%n_full_point
+        ! if (abs(qp%ap(i)%r(3)) .gt. 0.001) cycle
+        WRITE(84,'(a,1x,3(f8.5,1x),1x,9(e15.8,1x))') "i, qpoint, omega: ", qp%ap(i)%r, dr%aq(i)%omega
+        ! everything looks ok
+    end do
+
     ! Make sure it's stable, no point in going further if it is unstable.
     if (dr%omega_min .lt. -lo_freqtol) then
         write (*, *) ''

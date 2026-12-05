@@ -209,7 +209,7 @@ subroutine remap(fc, uc, ss, fcss)
                 fcss%atom(a1)%triplet(l)%lv1 = 0.0_r8
                 fcss%atom(a1)%triplet(l)%lv2 = dt%particle(a1)%lv(:, i)
                 fcss%atom(a1)%triplet(l)%lv3 = dt%particle(a1)%lv(:, j)
-                fcss%atom(a1)%triplet(l)%rv1 = 0.0_r8
+                fcss%atom(a1)%triplet(l)%rv1 = ss%rcart(:, a1) ! I'm not sure about this !  0.0_r8
                 fcss%atom(a1)%triplet(l)%rv2 = dt%particle(a1)%v(:, i)
                 fcss%atom(a1)%triplet(l)%rv3 = dt%particle(a1)%v(:, j)
                 fcss%atom(a1)%triplet(l)%m = 0.0_r8
@@ -299,7 +299,7 @@ subroutine readfromfile(fc, p, fn)
             fc%atom(a1)%triplet(i)%lv1 = lo_chop(p%fractional_to_cartesian(lv1), lo_sqtol)
             fc%atom(a1)%triplet(i)%lv2 = lo_chop(p%fractional_to_cartesian(lv2), lo_sqtol)
             fc%atom(a1)%triplet(i)%lv3 = lo_chop(p%fractional_to_cartesian(lv3), lo_sqtol)
-            fc%atom(a1)%triplet(i)%rv1 = 0.0_r8
+            fc%atom(a1)%triplet(i)%rv1 = lo_chop(v1, lo_sqtol) ! 0.0_r8
             fc%atom(a1)%triplet(i)%rv2 = lo_chop(v2 - v1, lo_sqtol)
             fc%atom(a1)%triplet(i)%rv3 = lo_chop(v3 - v1, lo_sqtol)
             ! And get the actual cutoff

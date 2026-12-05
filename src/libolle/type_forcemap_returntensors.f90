@@ -260,6 +260,7 @@ module subroutine get_thirdorder_forceconstant(map, p, fc)
     real(r8), dimension(3, 3, 3) :: m0
     real(r8), dimension(27) :: lfc, dv
     real(r8), dimension(3) :: v2, v3
+    real(r8), dimension(3) :: lv2, lv3 ! lattice vectors
 
     ! Make some space
     fc%na = p%na
@@ -302,14 +303,14 @@ module subroutine get_thirdorder_forceconstant(map, p, fc)
         fc%atom(a1)%triplet(j)%i1 = map%xuc%fc_triplet(i)%i1
         fc%atom(a1)%triplet(j)%i2 = map%xuc%fc_triplet(i)%i2
         fc%atom(a1)%triplet(j)%i3 = map%xuc%fc_triplet(i)%i3
-        v2 = matmul(p%latticevectors, map%xuc%fc_triplet(i)%flv2)
-        v3 = matmul(p%latticevectors, map%xuc%fc_triplet(i)%flv3)
+        lv2 = matmul(p%latticevectors, map%xuc%fc_triplet(i)%flv2)
+        lv3 = matmul(p%latticevectors, map%xuc%fc_triplet(i)%flv3)
         fc%atom(a1)%triplet(j)%lv1 = 0.0_r8
-        fc%atom(a1)%triplet(j)%lv2 = v2
-        fc%atom(a1)%triplet(j)%lv3 = v3
-        v2 = v2 - p%rcart(:, a1) + p%rcart(:, a2)
-        v3 = v3 - p%rcart(:, a1) + p%rcart(:, a3)
-        fc%atom(a1)%triplet(j)%rv1 = 0.0_r8
+        fc%atom(a1)%triplet(j)%lv2 = lv2
+        fc%atom(a1)%triplet(j)%lv3 = lv3
+        v2 = lv2 - p%rcart(:, a1) + p%rcart(:, a2)
+        v3 = lv3 - p%rcart(:, a1) + p%rcart(:, a3)
+        fc%atom(a1)%triplet(j)%rv1 = p%rcart(:, a1) ! 0.0_r8
         fc%atom(a1)%triplet(j)%rv2 = v2
         fc%atom(a1)%triplet(j)%rv3 = v3
         if (map%xuc%fc_triplet(i)%selfterm) then

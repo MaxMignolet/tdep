@@ -1,3 +1,8 @@
+submodule(scattering) scattering_isotope
+
+
+contains
+
 
 subroutine compute_isotope_scattering(il, sr, qp, dr, uc, temperature, &
                                       g0, integrationtype, smearing, mw, mem)
@@ -90,3 +95,5 @@ real(r8) function isotope_scattering_strength(uc, egv)
     end do
     isotope_scattering_strength = f1
 end function
+
+end submodule

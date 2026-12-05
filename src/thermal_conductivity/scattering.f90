@@ -54,7 +54,97 @@ contains
     procedure :: size_in_mem => sr_size_in_mem
 end type
 
+!> interfaces to scattering_isotope, scattering_threephonon and scattering_fourphonon
+interface
+    module subroutine compute_isotope_scattering(il, sr, qp, dr, uc, temperature, &
+                                      g0, integrationtype, smearing, mw, mem)
+        !> The local point
+        integer, intent(in) :: il
+        !> The scattering amplitudes
+        type(lo_scattering_rates), intent(inout) :: sr
+        !> The q-point mesh
+        class(lo_qpoint_mesh), intent(in) :: qp
+        !> phonon dispersions
+        type(lo_phonon_dispersions), intent(inout) :: dr
+        !> structure
+        type(lo_crystalstructure), intent(in) :: uc
+        !> The temperature
+        real(r8), intent(in) :: temperature
+        !> The linewidth for this mode
+        real(r8), intent(inout) :: g0
+        !> what kind of integration are we doing
+        integer, intent(in) :: integrationtype
+        !> The smearing width
+        real(r8), intent(in) :: smearing
+        !> MPI helper
+        type(lo_mpi_helper), intent(inout) :: mw
+        !> memory tracker
+        type(lo_mem_helper), intent(inout) :: mem
+    end subroutine
+
+    module subroutine compute_threephonon_scattering(il, sr, qp, dr, uc, fct, mcg, rng, &
+                                          g0, integrationtype, smearing, mw, mem)
+    ! The qpoint and mode indices considered here
+    integer, intent(in) :: il
+    !> The scattering amplitudes
+    type(lo_scattering_rates), intent(inout) :: sr
+    !> The qpoint mesh
+    class(lo_qpoint_mesh), intent(in) :: qp
+    ! Harmonic dispersions
+    type(lo_phonon_dispersions), intent(inout) :: dr
+    !> structure
+    type(lo_crystalstructure), intent(in) :: uc
+    !> Third order force constants
+    type(lo_forceconstant_thirdorder), intent(in) :: fct
+    !> The monte-carlo grid
+    type(lo_montecarlo_grid), intent(in) :: mcg
+    !> The random number generator
+    type(lo_mersennetwister), intent(inout) :: rng
+    !> The linewidth for this mode
+    real(r8), intent(inout) :: g0
+    !> what kind of integration are we doing
+    integer, intent(in) :: integrationtype
+    !> The smearing width
+    real(r8), intent(in) :: smearing
+    !> Mpi helper
+    type(lo_mpi_helper), intent(inout) :: mw
+    !> Memory helper
+    type(lo_mem_helper), intent(inout) :: mem
+    end subroutine
+
+    module subroutine compute_fourphonon_scattering(il, sr, qp, dr, uc, fcf, mcg, rng, &
+                                         g0, integrationtype, smearing, mw, mem)
+    !> The qpoint and mode indices considered here
+    integer, intent(in) :: il
+    !> The scattering amplitudes
+    type(lo_scattering_rates), intent(inout) :: sr
+    ! The qpoint mesh
+    class(lo_qpoint_mesh), intent(in) :: qp
+    ! Harmonic dispersions
+    type(lo_phonon_dispersions), intent(inout) :: dr
+    !> structure
+    type(lo_crystalstructure), intent(in) :: uc
+    !> Fourth order force constants
+    type(lo_forceconstant_fourthorder), intent(in) :: fcf
+    !> The monte-carlo grid
+    type(lo_montecarlo_grid), intent(in) :: mcg
+    !> The random number generator
+    type(lo_mersennetwister), intent(inout) :: rng
+    !> The linewidth for this mode
+    real(r8), intent(inout) :: g0
+    !> what kind of integration are we doing
+    integer, intent(in) :: integrationtype
+    !> The smearing width
+    real(r8), intent(in) :: smearing
+    !> Mpi helper
+    type(lo_mpi_helper), intent(inout) :: mw
+    !> Memory helper
+    type(lo_mem_helper), intent(inout) :: mem
+    end subroutine
+end interface
+
 contains
+
 subroutine generate(sr, qp, dr, uc, fct, fcf, opts, tmr, mw, mem)
     !> The scattering rate
     class(lo_scattering_rates), intent(out) :: sr
@@ -389,9 +479,9 @@ subroutine generate(sr, qp, dr, uc, fct, fcf, opts, tmr, mw, mem)
     end block symmetrize_scatmat
 end subroutine
 
-#include "scattering_isotope.f90"
-#include "scattering_threephonon.f90"
-#include "scattering_fourphonon.f90"
+! #include "scattering_isotope.f90"
+! #include "scattering_threephonon.f90"
+! #include "scattering_fourphonon.f90"
 
 subroutine sr_destroy(sr)
     !> The scattering amplitudes
