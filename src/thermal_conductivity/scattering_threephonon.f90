@@ -313,7 +313,7 @@ subroutine pretransform_phi3(fct, q1, q2, q3, ptf)
         tau_3 = rv3 + rv1
 
         ! iqr = dot_product(q2, lv2) + dot_product(q3, lv3) ! Ziman convention
-        iqr = dot_product(q1, tau_2) + dot_product(q2, lv2 + tau_2) + dot_product(q3, lv3 + tau_3) ! Wallace convention
+        iqr = dot_product(q1, lv1 + tau_1) + dot_product(q2, lv2 + tau_2) + dot_product(q3, lv3 + tau_3) ! Wallace convention
         iqr = -iqr*lo_twopi
         expiqr = cmplx(cos(iqr), sin(iqr), r8)
         do i = 1, 3

@@ -1,7 +1,8 @@
 project('tdep',
         'fortran', 'c', 'cpp',
         meson_version: '>=1.1',
-        default_options: ['buildtype=custom', 'debug=true', 'optimization=3'])
+        # default_options: ['buildtype=custom', 'debug=true', 'optimization=3'])
+        default_options: ['buildtype=custom', 'debug=true', 'optimization=0'])
 add_project_arguments('-cpp', language: 'fortran')
 add_project_arguments('-ffree-line-length-none', language: 'fortran')
 # add_project_arguments('-std=f2008', language: 'fortran')
