@@ -120,14 +120,16 @@ module subroutine longrange_dynamical_matrix( &
         complex(r8), dimension(3) :: v0
         complex(r8) :: expikr, Chi
         real(r8), dimension(3, 3) :: kkx, kky, kkz, kk
-        real(r8), dimension(3) :: Gvec, Kvec, tauvec, Keps
+        real(r8), dimension(3) :: Gvec, Kvec, tauvec, Keps, Gtwopi
         real(r8) :: inv4lambda2, knorm, expLambdaKnorm, ikr, invknorm, Kx, Ky, Kz, partialChi, f0
         integer :: ig, ip
 
         inv4lambda2 = 1.0_r8/(4.0_r8*(ew%lambda**2))
         do ig = 1, ew%n_Gvector
             Gvec = ew%Gvec(:, ig)
-            Kvec = (Gvec + q)*lo_twopi
+            ! Wallace gauge: the amplitude keeps K = G + q, but the phase factor
+            ! only contains G (the q-dependent part is absorbed in the gauge).
+            Gtwopi = Gvec*lo_twopi
             Kvec = lo_chop((Gvec + q)*lo_twopi, lo_sqtol)
             if (lo_sqnorm(Kvec) .lt. lo_sqtol**2 ) cycle
             ! K-norm with dielectric metric
@@ -162,13 +164,14 @@ module subroutine longrange_dynamical_matrix( &
                 do ip = 1, npair
                     ! First just the normal thing
                     tauvec = -ucvl(:, ip)
-                    ikr = dot_product(Kvec, tauvec)
+                    ikr = dot_product(Gtwopi, tauvec)
                     expikr = cmplx(cos(ikr), sin(ikr), r8)
                     chi = partialChi*expikr
 
                     DL1(:, :, ip) = DL1(:, :, ip) + kk*chi
                     ! Now gather more things for the gradient
-                    v0 = lo_imag*tauvec - Keps
+                    ! No derivative of the phase in the Wallace gauge
+                    v0 = -Keps
                     DQLx1(:, :, ip) = DQLx1(:, :, ip) + kk*v0(1)*Chi + kkx*Chi
                     DQLy1(:, :, ip) = DQLy1(:, :, ip) + kk*v0(2)*Chi + kky*Chi
                     DQLz1(:, :, ip) = DQLz1(:, :, ip) + kk*v0(3)*Chi + kkz*Chi
@@ -177,7 +180,7 @@ module subroutine longrange_dynamical_matrix( &
                 ! Outer product of the vectors
                 kk = lo_outerproduct(Kvec, Kvec)
                 do ip = 1, npair
-                    ikr = -dot_product(Kvec, ucvl(:, ip))
+                    ikr = -dot_product(Gtwopi, ucvl(:, ip))
                     expikr = cmplx(cos(ikr), sin(ikr), r8)
                     Chi = partialChi*expikr
                     DL1(:, :, ip) = DL1(:, :, ip) + kk*Chi
@@ -209,9 +212,10 @@ module subroutine longrange_dynamical_matrix( &
             do ir = 1, ew%n_Rvector
                 Rvec = ew%Rvec(:, ir)
                 do ip = 1, npair
+                    ! Full vector between the two atoms: R + tau_2 - tau_1
                     Dvec = lo_chop(Rvec + ucvl(:, ip), lo_sqtol)
-                    ! exp(iq.r)
-                    ikr = dot_product(q*lo_twopi, Rvec)
+                    ! exp(iq.(R + tau_2 - tau_1)), Wallace gauge
+                    ikr = dot_product(q*lo_twopi, Dvec)
                     expikr = cmplx(cos(ikr), sin(ikr), r8)
                     ! get the delta, something with inverse dielectric tensor as the metric:
                     delta = matmul(inveps, Dvec)
@@ -224,9 +228,9 @@ module subroutine longrange_dynamical_matrix( &
                     ! Add it up
                     DL2(:, :, ip) = DL2(:, :, ip) + Hp
                     if (gradient) then
-                        DQLx2(:, :, ip) = DQLx2(:, :, ip) + lo_imag*Rvec(1)*Hp
-                        DQLy2(:, :, ip) = DQLy2(:, :, ip) + lo_imag*Rvec(2)*Hp
-                        DQLz2(:, :, ip) = DQLz2(:, :, ip) + lo_imag*Rvec(3)*Hp
+                        DQLx2(:, :, ip) = DQLx2(:, :, ip) + lo_imag*Dvec(1)*Hp
+                        DQLy2(:, :, ip) = DQLy2(:, :, ip) + lo_imag*Dvec(2)*Hp
+                        DQLz2(:, :, ip) = DQLz2(:, :, ip) + lo_imag*Dvec(3)*Hp
                     end if
                 end do
             end do

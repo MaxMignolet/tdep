@@ -626,7 +626,8 @@ module subroutine dynamicalmatrix(fc, p, qpoint, dynamical_matrix, mem, dynamica
             do a1 = 1, fc%na
             do i = 1, fc%atom(a1)%n
                 a2 = fc%atom(a1)%pair(i)%i2
-                Rv = fc%atom(a1)%pair(i)%lv2
+                ! Rv = fc%atom(a1)%pair(i)%lv2 ! Cell position -> Ziman gauge -> prob. bad
+                Rv = fc%atom(a1)%pair(i)%r   ! R_2 + tau_2 - tau_1 -> Wallace gauge -> prob. good
                 qdotr = dot_product(Rv, qv)
                 exp_iqr = cmplx(cos(qdotr), sin(qdotr), r8)
                 select case (solmode)
@@ -656,7 +657,8 @@ module subroutine dynamicalmatrix(fc, p, qpoint, dynamical_matrix, mem, dynamica
             do a1 = 1, fc%na
             do i = 1, fc%atom(a1)%n
                 a2 = fc%atom(a1)%pair(i)%i2
-                Rv = fc%atom(a1)%pair(i)%lv2
+                ! Rv = fc%atom(a1)%pair(i)%lv2 ! Cell position -> Ziman gauge -> prob. bad
+                Rv = fc%atom(a1)%pair(i)%r   ! R_2 + tau_2 - tau_1 -> Wallace gauge -> prob. good
                 qdotr = dot_product(Rv, qv)
                 exp_iqr = cmplx(cos(qdotr), sin(qdotr), r8)
                 select case (solmode)
