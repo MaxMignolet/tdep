@@ -1174,6 +1174,7 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, g          )
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, torque     )
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, torque_cRTA)
+        ! call lo_symmetrize_thirdorder_property_tensor (uc%sym, kappa, axial=.True.)
         ! if (mw%talk) then
         !     write(*,*) 'Angular momentum transport matrix pre-symm: (units: TODO)'
         !     write(*, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
