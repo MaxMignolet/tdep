@@ -28,7 +28,9 @@ subroutine return_generalized_group_velocity(ompoint,p,fc,qpoint,genvel,mem)
 
     complex(r8), dimension(:,:,:), allocatable :: Dq
     complex(r8), dimension(:,:), allocatable :: m0,m2
-    integer :: ialpha,b1,b2,nb
+    complex(r8) :: cfact
+    real(r8) :: om1,om2
+    integer :: ialpha,a1,b1,b2,nb
     logical, parameter :: use_syms = .false.
 
     nb=p%na*3
@@ -55,9 +57,20 @@ subroutine return_generalized_group_velocity(ompoint,p,fc,qpoint,genvel,mem)
         ! Store as generalized group velocity
         do b1=1,nb
         do b2=1,nb
-            if ( ompoint%omega(b1) .lt. lo_freqtol ) cycle
-            if ( ompoint%omega(b2) .lt. lo_freqtol ) cycle
-            genvel(ialpha,b1,b2) = m2(b1,b2) / (2*sqrt(ompoint%omega(b1)*ompoint%omega(b2)))
+            om1 = ompoint%omega(b1)
+            om2 = ompoint%omega(b2)
+            if ( om1 .lt. lo_freqtol ) cycle
+            if ( om2 .lt. lo_freqtol ) cycle
+                ! standard generalized velocity (Ziman gauge)
+                genvel(ialpha,b1,b2) = m2(b1,b2)/(2*sqrt(om1*om2))
+                ! Wallace-gauge correction: <e_b1| tau_alpha |e_b2>, atom by atom
+                cfact = 0.0_r8
+                do a1=1,p%na
+                    cfact = cfact + p%rcart(ialpha,a1) * &
+                            dot_product(m0(3*(a1-1)+1:3*a1,b1), m0(3*(a1-1)+1:3*a1,b2))
+                end do
+                genvel(ialpha,b1,b2) = genvel(ialpha,b1,b2) &
+                                     - lo_imag*(om1**2-om2**2)/(2*sqrt(om1*om2))*cfact
         enddo
         enddo
 

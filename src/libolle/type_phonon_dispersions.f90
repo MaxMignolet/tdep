@@ -1190,24 +1190,11 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
     if (mw%talk .and. verbose_ .eqv. .true.) then
         ! Output to log
         write(*,*) 'Heat conductivity matrix: (units: W/m/K)'
-        write(*, "(1x,3(3(f10.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
-        write(*,*) 'Angular momentum generation matrix: (units: hbar/bohr^2/K)'
-        write(*, "(1x,3(3(f10.6,1x),1x))") g(:,:)
+        write(*, "(1x,3(3(e14.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
         write(*,*) 'Angular momentum generation matrix: (units: Js/m^2/K)'
         write(*, "(1x,3(3(e14.6,1x),1x))") g(:,:) * lo_hbar_Joule / lo_bohr_to_m**2
-        write(*,*) 'Ang. mom. torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(*, "(1x,3(3(e14.8,1x),1x))") torque(:,:) / lo_time_au_to_fs
         write(*,*) 'Ang. mom. torque matrix: (units: J/m^2/K)'
         write(*, "(1x,3(3(e14.6,1x),1x))") torque(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(*,*) 'Ang. mom. cRTA torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(*, "(1x,3(3(e14.8,1x),1x))") torque_cRTA(:,:) / lo_time_au_to_fs
-        write(*,*) 'Ang. mom. cRTA torque matrix: (units: J/m^2/K)'
-        write(*, "(1x,3(3(e14.6,1x),1x))") torque_cRTA(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(*,*) 'Angular momentum transport matrix: (units: hbar/fs/bohr^1/K)'
-        write(*, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
-        write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) / lo_time_au_to_fs
-        write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "y--", kappa(2,:,:) / lo_time_au_to_fs
-        write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "z--", kappa(3,:,:) / lo_time_au_to_fs
         write(*,*) 'Angular momentum transport matrix: (units: J/m^1/K)'
         write(*, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
         write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m
@@ -1217,24 +1204,11 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
         ! Output to some outfile
         u = open_file('out', 'outfile.phangmom')
         write(u,*) 'Heat conductivity matrix: (units: W/m/K)'
-        write(u, "(1x,3(3(f10.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
-        write(u,*) 'Angular momentum generation matrix: (units: hbar/bohr^2/K)'
-        write(u, "(1x,3(3(f10.6,1x),1x))") g(:,:)
+        write(u, "(1x,3(3(e14.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
         write(u,*) 'Angular momentum generation matrix: (units: Js/m^2/K)'
         write(u, "(1x,3(3(e14.6,1x),1x))") g(:,:) * lo_hbar_Joule / lo_bohr_to_m**2
-        write(u,*) 'Ang. mom. torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(u, "(1x,3(3(e14.8,1x),1x))") torque(:,:) / lo_time_au_to_fs
         write(u,*) 'Ang. mom. torque matrix: (units: J/m^2/K)'
         write(u, "(1x,3(3(e14.6,1x),1x))") torque(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(u,*) 'Ang. mom. cRTA torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(u, "(1x,3(3(e14.8,1x),1x))") torque_cRTA(:,:) / lo_time_au_to_fs
-        write(u,*) 'Ang. mom. cRTA torque matrix: (units: J/m^2/K)'
-        write(u, "(1x,3(3(e14.6,1x),1x))") torque_cRTA(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(u,*) 'Angular momentum transport matrix: (units: hbar/fs/bohr^1/K)'
-        write(u, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
-        write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) / lo_time_au_to_fs
-        write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "y--", kappa(2,:,:) / lo_time_au_to_fs
-        write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "z--", kappa(3,:,:) / lo_time_au_to_fs
         write(u,*) 'Angular momentum transport matrix: (units: J/m^1/K)'
         write(u, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
         write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m
