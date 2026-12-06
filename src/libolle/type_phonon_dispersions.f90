@@ -1060,6 +1060,7 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
             l = l + 1
             ! not my job, I let others do the work
             if (mod(l, mw%n) .ne. mw%r) cycle
+            if (norm2(qp%ap(i)%r) < lo_sqtol) cycle
 
             call dr%aq(i)%return_generalized_group_velocity(uc,fc,qp%ap(i),vel,mem)
             call dr%aq(i)%return_generalized_angmom(uc,qp%ap(i),angmom)
