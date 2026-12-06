@@ -71,6 +71,8 @@ subroutine compute_threephonon_scattering(il, sr, qp, dr, uc, fct, mcg, rng, &
     om1 = dr%iq(q1)%omega(b1)
     egv1 = dr%iq(q1)%egv(:, b1)/sqrt(om1)
 
+    WRITE(74,*) norm2(qp%ap(q1)%r - qp%ap(qp%ip(q1)%full_index)%r)
+
     call mem%allocate(qgridfull, mcg%npoints, persistent=.false., scalable=.false., file=__FILE__, line=__LINE__)
     call mcg%generate_grid(qgridfull, rng)
 
@@ -89,7 +91,7 @@ subroutine compute_threephonon_scattering(il, sr, qp, dr, uc, fct, mcg, rng, &
         end if
 
         ! This get the ifc3 in Fourier space, but not on phonons
-        call pretransform_phi3(fct, qp%ap(q1)%r, qp%ap(q2)%r, qp%ap(q3)%r, ptf)
+        call pretransform_phi3(fct, qp%ip(q1)%r, qp%ap(q2)%r, qp%ap(q3)%r, ptf)
         do b2 = 1, dr%n_mode
             om2 = dr%aq(q2)%omega(b2)
             if (om2 .lt. lo_freqtol) cycle

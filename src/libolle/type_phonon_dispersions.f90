@@ -1117,15 +1117,15 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
                 ! lo_outer_outerproduct: d(i,j,k) = a(i) * b(j) * c(k) -> this is fine
 
                 ! Heat conductivity matrix
-                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2 * lw_s1s2
-                kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2
+                kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2 * lw_s1s2
+                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2
                 ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1)))
 
                 ! PAM generation matrix
                 ! l_s1s2(i) * v_s2s1(j) = lo_outerproduct(vel(:,s1,s2),angmom(:,s1,s2))
                 ! since conjg(v_s1s2) = v_s2s1
-                ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2)) * lw_s1s2 ! I removed a factor 1/2 w.r.t. my notes (I suspect it to be wrong)
-                g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2))
+                g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2)) * lw_s1s2 ! I removed a factor 1/2 w.r.t. my notes (I suspect it to be wrong)
+                ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2))
                 ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1)))
 
                 ! PAM torque matrix
@@ -1195,7 +1195,8 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
         ! Some debug first
         do ii = 1, qp%n_full_point
             jj = qp%ap(ii)%irreducible_index
-            WRITE(83,'(3(f8.5,1x),1x,9(e14.6,1x))') qp%ap(ii)%r, dr%iq(jj)%linewidth(:)
+            ! if (abs(qp%ap(ii)%r(3)) > 1.0d-5) cycle 
+            WRITE(83,'(3(f8.5,1x),1x,3(f8.5,1x),1x,9(e11.4,1x))') qp%ap(ii)%r, qp%ip(jj)%r, dr%iq(jj)%linewidth(:)
         enddo
         ! Output to log
         write(*,*) 'Heat conductivity matrix: (units: W/m/K)'
