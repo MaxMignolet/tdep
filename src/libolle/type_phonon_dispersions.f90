@@ -979,7 +979,7 @@ end function
 
 !> calculate phonon angular momentum matrix
 subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
-                                          kappa, torque_cRTA, mw, mem,\
+                                          kappa, torque, mw, mem,\
                                           verbose)
     !> dispersion relations
     class(lo_phonon_dispersions), intent(in) :: dr
@@ -995,9 +995,8 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
     real(r8), dimension(3, 3), intent(out) :: g
     !> angular momentum transport matrix
     real(r8), dimension(3, 3, 3), intent(out) :: kappa
-    !> torque matrix (within cRTA)
-    !> see Zhang25, Measurement of phonon angular momentum, https://doi.org/10.1038/s41567-025-02952-3
-    real(r8), dimension(3, 3), intent(out) :: torque_cRTA
+    !> torque matrix
+    real(r8), dimension(3, 3), intent(out) :: torque
     !> MPI helper
     type(lo_mpi_helper), intent(inout) :: mw
     !> memory helper
@@ -1009,7 +1008,6 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
     logical :: havetau
     logical :: verbose_
     real(r8), dimension(3, 3) :: kappa_th ! thermal conductivity for test/comparison
-    real(r8), dimension(3, 3) :: torque ! PAM torque
     integer :: u ! output unit
     integer :: ii, jj ! debug
 
@@ -1050,7 +1048,6 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
         kappa_th = 0.0_r8
         g = 0.0_r8
         torque = 0.0_r8
-        torque_cRTA = 0.0_r8
         kappa = 0.0_r8
         nat3 = uc%na*3
         ALLOCATE(vel(3,nat3,nat3)) ! vel_{alpha,s,s'} ! cart dir, imode, imode
@@ -1061,6 +1058,7 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
             l = l + 1
             ! not my job, I let others do the work
             if (mod(l, mw%n) .ne. mw%r) cycle
+            if (norm2(qp%ap(i)%r) < lo_sqtol) cycle ! skip gamma
 
             call dr%aq(i)%return_generalized_group_velocity(uc,fc,qp%ap(i),vel,mem)
             call dr%aq(i)%return_generalized_angmom(uc,qp%ap(i),angmom)
@@ -1071,14 +1069,11 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
 
             do s1 = 1, dr%n_mode
             do s2 = 1, dr%n_mode
-                ! Don't care for acoustic modes
+                ! Cycle acoustic modes
                 if ( dr%aq(i)%omega(s1) .lt. lo_freqtol ) cycle
                 if ( dr%aq(i)%omega(s2) .lt. lo_freqtol ) cycle
 
                 ! freq, c_v and dn/dT
-                ! if I wanted to optimize I could put all these in arrays over imode and then iterate
-                ! instead of computing everything over and over
-                ! but I'm not convinced the speedup will be significantly useful
                 om_s1 = dr%aq(i)%omega(s1)
                 n_s1  = lo_planck(temperature, om_s1)
                 cv_s1 = lo_harmonic_oscillator_cv(temperature, om_s1)
@@ -1106,6 +1101,9 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
                     lw_s2 = lw_s1
                 end if
 
+                lw_s1 = 1/(2.0_r8*faketau)
+                lw_s2 = lw_s1
+
                 ! for some obscure reason, pasta from kappa.f90::get_kappa_offdiag::offdiag
                 if (lw_s1 .lt. lo_freqtol) cycle
                 if (lw_s2 .lt. lo_freqtol) cycle
@@ -1113,31 +1111,14 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
                 lw_s1s2      = (lw_s1 + lw_s2) / ((om_s1 - om_s2)**2 + (lw_s1 + lw_s2)**2) ! gen. linewidth
                 imag_lw_s1s2 = (om_s1 - om_s2) / ((om_s1 - om_s2)**2 + (lw_s1 + lw_s2)**2) ! imaginary part of the resonant gen. linewidth
 
-                ! lo_outerproduct: c(i,j) = conjg(a(j)) * b(i) -> I need to counter that... -> it's simply a transpose afterwards..
-                ! lo_outer_outerproduct: d(i,j,k) = a(i) * b(j) * c(k) -> this is fine
-
                 ! Heat conductivity matrix
                 kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2 * lw_s1s2
-                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1))) * (cv_s1+cv_s2)/2
-                ! kappa_th_contrib = real(mm_outerproduct(vel(:,s1,s2),vel(:,s2,s1)))
 
                 ! PAM generation matrix
-                ! l_s1s2(i) * v_s2s1(j) = lo_outerproduct(vel(:,s1,s2),angmom(:,s1,s2))
-                ! since conjg(v_s1s2) = v_s2s1
                 g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2)) * lw_s1s2 ! I removed a factor 1/2 w.r.t. my notes (I suspect it to be wrong)
-                ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1))) * (cv_s1+cv_s2)/(2*sqrt(om_s1*om_s2))
-                ! g_contrib = real(mm_outerproduct(vel(:,s1,s2),angmom(:,s2,s1)))
 
                 ! PAM torque matrix
-                ! torque_contrib = aimag(lo_outerproduct(vel(:,s1,s2),angmom(:,s1,s2))) * (om_s1 - om_s2)/(2*sqrt(om_s1*om_s2)) * (dndT_s1+dndT_s2)/2 * lw_s1s2
                 torque_contrib = cv_s1s2 / ((om_s1 + om_s2)/2) * real(lo_imag* mm_outerproduct(tau_s1s2(:),vel(:,s2,s1))) * imag_lw_s1s2
-
-                ! PAM cRTA torque matrix (see Zhang25, Measurement of phonon angular momentum, https://doi.org/10.1038/s41567-025-02952-3)
-                ! I guess this one should only be computed over the mode-diagonal... (I have no idea)
-                torque_cRTA_contrib = 0.0_r8
-                if (s1 == s2) then
-                    torque_cRTA_contrib = real(mm_outerproduct(vel(:,s1,s1),angmom(:,s1,s1)) * dndT_s1)
-                end if
 
                 ! PAM transport matrix
                 kappa_contrib = 0.0_r8
@@ -1151,73 +1132,39 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
                 g           = g           + g_contrib           * weight_q
                 torque      = torque      + torque_contrib      * weight_q
                 kappa       = kappa       + real(kappa_contrib) * weight_q
-                torque_cRTA = torque_cRTA + torque_cRTA_contrib * weight_q
 
             end do
             end do
         end do
         DEALLOCATE(vel)
         DEALLOCATE(angmom)
-        ! wouldn't a simple mw%reduce() do the trick? I'll leave the allreduce for the moment...
+
         call mw%allreduce('sum', kappa_th   )
         call mw%allreduce('sum', g          )
         call mw%allreduce('sum', torque     )
-        call mw%allreduce('sum', torque_cRTA)
         call mw%allreduce('sum', kappa      )
         ! And finally scale with volume
         kappa_th    = kappa_th    / uc%volume
         g           = g           / uc%volume
         torque      = torque      / uc%volume
         kappa       = kappa       / uc%volume
-        torque_cRTA = torque_cRTA / uc%volume
-        ! f0 = norm2(alpha)
-        ! alpha = lo_chop(alpha, f0*1E-10_r8)
 
-        ! some optional symmetrization
+        ! ! some optional symmetrization
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, kappa_th   )
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, g          )
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, torque     )
         ! call lo_symmetrize_secondorder_property_tensor(uc%sym, torque_cRTA)
         ! call lo_symmetrize_thirdorder_property_tensor (uc%sym, kappa, axial=.True.)
-        ! if (mw%talk) then
-        !     write(*,*) 'Angular momentum transport matrix pre-symm: (units: TODO)'
-        !     write(*, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
-        !     write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:)
-        !     write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "y--", kappa(2,:,:)
-        !     write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "z--", kappa(3,:,:)
-        ! end if
-        ! call lo_symmetrize_thirdorder_property_tensor (uc%sym, kappa      , axial=.True.)
     end block calc
 
-    ! moved output from main.f90 to here
-    ! that way I don't have to modify interfaces all the time
     if (mw%talk .and. verbose_ .eqv. .true.) then
-        ! Some debug first
-        do ii = 1, qp%n_full_point
-            jj = qp%ap(ii)%irreducible_index
-            ! if (abs(qp%ap(ii)%r(3)) > 1.0d-5) cycle 
-            WRITE(83,'(3(f8.5,1x),1x,3(f8.5,1x),1x,9(e11.4,1x))') qp%ap(ii)%r, qp%ip(jj)%r, dr%iq(jj)%linewidth(:)
-        enddo
         ! Output to log
         write(*,*) 'Heat conductivity matrix: (units: W/m/K)'
-        write(*, "(1x,3(3(f10.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
-        write(*,*) 'Angular momentum generation matrix: (units: hbar/bohr^2/K)'
-        write(*, "(1x,3(3(f10.6,1x),1x))") g(:,:)
+        write(*, "(1x,3(3(e14.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
         write(*,*) 'Angular momentum generation matrix: (units: Js/m^2/K)'
         write(*, "(1x,3(3(e14.6,1x),1x))") g(:,:) * lo_hbar_Joule / lo_bohr_to_m**2
-        write(*,*) 'Ang. mom. torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(*, "(1x,3(3(e14.8,1x),1x))") torque(:,:) / lo_time_au_to_fs
         write(*,*) 'Ang. mom. torque matrix: (units: J/m^2/K)'
         write(*, "(1x,3(3(e14.6,1x),1x))") torque(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(*,*) 'Ang. mom. cRTA torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(*, "(1x,3(3(e14.8,1x),1x))") torque_cRTA(:,:) / lo_time_au_to_fs
-        write(*,*) 'Ang. mom. cRTA torque matrix: (units: J/m^2/K)'
-        write(*, "(1x,3(3(e14.6,1x),1x))") torque_cRTA(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(*,*) 'Angular momentum transport matrix: (units: hbar/fs/bohr^1/K)'
-        write(*, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
-        write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) / lo_time_au_to_fs
-        write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "y--", kappa(2,:,:) / lo_time_au_to_fs
-        write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "z--", kappa(3,:,:) / lo_time_au_to_fs
         write(*,*) 'Angular momentum transport matrix: (units: J/m^1/K)'
         write(*, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
         write(*, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m
@@ -1228,23 +1175,10 @@ subroutine phonon_angular_momentum_matrix(dr, qp, fc, uc, temperature, g,\
         u = open_file('out', 'outfile.phangmom')
         write(u,*) 'Heat conductivity matrix: (units: W/m/K)'
         write(u, "(1x,3(3(f10.6,1x),1x))") kappa_th(:,:)*lo_kappa_au_to_SI
-        write(u,*) 'Angular momentum generation matrix: (units: hbar/bohr^2/K)'
-        write(u, "(1x,3(3(f10.6,1x),1x))") g(:,:)
         write(u,*) 'Angular momentum generation matrix: (units: Js/m^2/K)'
         write(u, "(1x,3(3(e14.6,1x),1x))") g(:,:) * lo_hbar_Joule / lo_bohr_to_m**2
-        write(u,*) 'Ang. mom. torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(u, "(1x,3(3(e14.8,1x),1x))") torque(:,:) / lo_time_au_to_fs
         write(u,*) 'Ang. mom. torque matrix: (units: J/m^2/K)'
         write(u, "(1x,3(3(e14.6,1x),1x))") torque(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(u,*) 'Ang. mom. cRTA torque matrix: (units: hbar/fs/bohr^2/K)'
-        write(u, "(1x,3(3(e14.8,1x),1x))") torque_cRTA(:,:) / lo_time_au_to_fs
-        write(u,*) 'Ang. mom. cRTA torque matrix: (units: J/m^2/K)'
-        write(u, "(1x,3(3(e14.6,1x),1x))") torque_cRTA(:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m**2
-        write(u,*) 'Angular momentum transport matrix: (units: hbar/fs/bohr^1/K)'
-        write(u, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
-        write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) / lo_time_au_to_fs
-        write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "y--", kappa(2,:,:) / lo_time_au_to_fs
-        write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "z--", kappa(3,:,:) / lo_time_au_to_fs
         write(u,*) 'Angular momentum transport matrix: (units: J/m^1/K)'
         write(u, "(5x,3(3(a14,1x),1x))") "-xx", "-yx", "-zx", "-xy", "-yy", "-zy", "-xz", "-yz", "-zz"
         write(u, "(1x,a3,1x,3(3(e14.6,1x),1x))") "x--", kappa(1,:,:) * lo_hbar_Joule / lo_time_au_to_s / lo_bohr_to_m
